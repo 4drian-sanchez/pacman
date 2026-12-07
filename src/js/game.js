@@ -56,13 +56,17 @@ function aligned( v ) {
 
 // Una celda es muro para el actor dado?
 //   pacman: bloqueado por pared (1) y puerta (3)
-//   ghost:  bloqueado solo por pared (1)
-function isWall( grid, x, y, actor ) {
+//   ghost:  bloqueado por pared (1); la puerta (3) solo se permite al salir del pen
+function isWall( grid, x, y, actor, fromY ) {
   if ( y < 0 || y >= grid.length ) return true;
   if ( x < 0 || x >= grid[ 0 ].length ) return true;
   const v = grid[ y ][ x ];
   if ( v === 1 ) return true;
   if ( v === 3 && actor === 'pacman' ) return true;
+  if ( v === 3 && actor === 'ghost' ) {
+    // Permitir cruzar la puerta solo desde dentro del pen (hacia arriba), no reingresar.
+    return !( typeof fromY === 'number' && fromY > 12 );
+  }
   return false;
 }
 
@@ -74,7 +78,7 @@ function canMove( grid, x, y, dir, actor ) {
   const ty = y + d.y;
   // Tunel: salir por un borde en la fila del tunel siempre es valido.
   if ( ty === TUNNEL_ROW && ( tx < 0 || tx >= grid[ 0 ].length ) ) return true;
-  return !isWall( grid, tx, ty, actor );
+  return !isWall( grid, tx, ty, actor, y );
 }
 
 function wrapTunnel( a, width ) {
@@ -118,11 +122,20 @@ function manhattan( ax, ay, bx, by ) {
   return Math.abs( ax - bx ) + Math.abs( ay - by );
 }
 
+function isInPen( g ) {
+  const gx = Math.round( g.x );
+  const gy = Math.round( g.y );
+  return gx >= 11 && gx <= 16 && gy >= 13 && gy <= 15;
+}
+
 function ghostTarget( game, g ) {
   const p = game.pacman;
   const px = Math.round( p.x );
   const py = Math.round( p.y );
   const pd = DIRS[ p.dir ] || DIRS.left;
+
+  // Dentro del pen: salir por arriba hacia la puerta.
+  if ( isInPen( g ) ) return { x: 13, y: 11 };
 
   if ( g.kind === 'blinky' ) return { x: px, y: py };
 
