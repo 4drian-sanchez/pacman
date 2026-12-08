@@ -14,15 +14,53 @@ const PACMAN_SPEED = 0.125; // 1/8 celda/frame -> alinea cada 8 frames
 const GHOST_SPEED = 0.1;    // 1/10 celda/frame
 const GHOST_RELEASE_FPS = 60;
 
+// Devuelve una celda aleatoria con el tile dado dentro del rectangulo, o null.
+function randomCellWith( grid, x0, x1, y0, y1, tile ) {
+  const cells = [];
+  for ( let y = y0; y <= y1; y++ ) {
+    for ( let x = x0; x <= x1; x++ ) {
+      if ( grid[ y ][ x ] === tile ) cells.push( { x, y } );
+    }
+  }
+  if ( !cells.length ) return null;
+  return cells[ Math.floor( Math.random() * cells.length ) ];
+}
+
+// Coloca POWER_PELLET_COUNT pellets aleatorios (tile 4), uno por cuadrante,
+// sustituyendo celdas que ya eran dot (2). No altera el total de coleccionables.
+function placePowerPellets( grid ) {
+  const H = grid.length;
+  const W = grid[ 0 ].length;
+  const midX = Math.ceil( W / 2 ); // 14
+  const midY = Math.ceil( H / 2 ); // 16
+  const quadrants = [
+    [ 0, midX - 1, 0, midY - 1 ],
+    [ midX, W - 1, 0, midY - 1 ],
+    [ 0, midX - 1, midY, H - 1 ],
+    [ midX, W - 1, midY, H - 1 ],
+  ];
+
+  for ( let i = 0; i < POWER_PELLET_COUNT; i++ ) {
+    const q = quadrants[ i % quadrants.length ];
+    let cell = randomCellWith( grid, q[ 0 ], q[ 1 ], q[ 2 ], q[ 3 ], 2 );
+    // Cuadrante sin dots: usar cualquier dot restante para no romper el conteo.
+    if ( !cell ) cell = randomCellWith( grid, 0, W - 1, 0, H - 1, 2 );
+    if ( !cell ) break;
+    grid[ cell.y ][ cell.x ] = 4;
+  }
+}
+
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
 function createGame() {
   const grid = MAZE.map( ( row ) => row.slice() );
   // La celda de inicio de Pacman arranca sin dot.
   grid[ PACMAN_START.y ][ PACMAN_START.x ] = 0;
+  // Los pellets sustituyen dots existentes; despues de este paso se cuentan.
+  placePowerPellets( grid );
 
   let dots = 0;
-  for ( const row of grid ) for ( const v of row ) if ( v === 2 ) dots++;
+  for ( const row of grid ) for ( const v of row ) if ( v === 2 || v === 4 ) dots++;
 
   return {
     state: 'start',
