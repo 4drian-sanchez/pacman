@@ -3,14 +3,14 @@
 **Estado:** Aprobado  
 **Depende de:** SPEC 01  
 **Fecha:** 2026-12-08  
-**Objetivo:** Añadir 4 power pellets aleatorios por partida (uno por cuadrante) que dan 50 puntos, asustan a los fantasmas 7 s para poder comerlos con puntos en cadena y los envían como ojos de vuelta al pen.
+**Objetivo:** Añadir 4 power pellets fijos en las esquinas del mapa que dan 50 puntos, asustan a los fantasmas 7 s para poder comerlos con puntos en cadena y los envían como ojos de vuelta al pen.
 
 ## Alcance
 
 ### Incluye
 
 - Nuevo tile `4` en `game.grid` para el power pellet, con el mismo `TILE` de 20 px.
-- 4 power pellets por partida, colocados al azar sobre celdas que ya tenían dot (`2`), uno por cuadrante del mapa.
+- 4 power pellets por partida, colocados en las cuatro esquinas del mapa sobre celdas que ya tenían dot (`2`).
 - El pellet sustituye al dot: no se añaden objetos extra ni cambia el total de puntos coleccionables.
 - Comer un pellet suma 50 puntos, deja la celda en `0`, descuenta `dotsRemaining` y activa el estado asustado.
 - Estado asustado de 7 s: los fantasmas activos invierten dirección al activarse, se dibujan azules, se mueven a mitad de velocidad y eligen dirección al azar en cada intersección.
@@ -104,13 +104,12 @@ Velocidad efectiva por modo:
 
 El estado asustado es global (`frightFrames`), no se guarda por fantasma. Un fantasma en modo ojos nunca es asustado.
 
-### Colocación aleatoria
+### Colocación en las esquinas
 
-- Cuadrantes del mapa (28×31): `x 0..13` / `x 14..27` por `y 0..15` / `y 16..30`.
-- Para cada cuadrante se eligen al azar celdas con `grid[y][x] === 2`.
-- Se toman 4 celdas distintas, una por cuadrante, y se cambian de `2` a `4`.
-- No hace falta excluir muros, puerta, pen, túnel ni la celda de inicio de Pac-Man: ninguna de esas celdas tiene tile `2` después del paso previo de `createGame()`.
-- Si un cuadrante no tuviera celdas con dot, se toma cualquier celda `2` restante para no romper el conteo.
+- Esquinas del mapa (28×31): `{ x: 1, y: 1 }`, `{ x: 26, y: 1 }`, `{ x: 1, y: 29 }`, `{ x: 26, y: 29 }`.
+- En `MAZE` esas cuatro celdas son dots (`2`); tras limpiar la celda de inicio de Pac-Man se cambian de `2` a `4`.
+- No hace falta excluir muros, puerta, pen, túnel ni la celda de inicio de Pac-Man: las cuatro esquinas son celdas transitables con dot.
+- Si alguna esquina no tuviera tile `2` (por ejemplo, tras un cambio futuro de mapa), no se coloca ese pellet y hay que ajustar las coordenadas.
 
 ### Reglas de estado
 
@@ -128,10 +127,10 @@ El estado asustado es global (`frightFrames`), no se guarda por fantasma. Un fan
    Documentar `4` como power pellet y añadir las constantes de la sección de modelo de datos. Exportar a `window` solo lo que consuman otros archivos. Prueba manual: abrir `src/index.html` y confirmar que el juego sigue igual.
 
 2. **Colocar los 4 pellets en `createGame()` (`src/js/game.js`)**  
-   Añadir un helper que, sobre la copia `grid`, elija una celda `2` al azar por cuadrante y la cambie a `4`. Contar `dotsRemaining` después de colocar los pellets (tiles `2` + `4`). Prueba manual: recargar varias veces y comprobar en consola que `game.grid` tiene exactamente cuatro `4` y que `dotsRemaining` no cambia respecto de antes.
+   Añadir un helper que, sobre la copia `grid`, cambie a `4` las cuatro celdas-esquina (`1,1`, `26,1`, `1,29`, `26,29`) que ya eran dot `2`. Contar `dotsRemaining` después de colocar los pellets (tiles `2` + `4`). Prueba manual: recargar y comprobar en consola que `game.grid` tiene exactamente cuatro `4` en esas esquinas y que `dotsRemaining` no cambia respecto de antes.
 
 3. **Dibujar el power pellet (`src/js/render.js`)**  
-   En `drawDots`, tratar el tile `4` como un círculo grande (radio ~5 px con pulso suave usando `frame`) del mismo color que los dots. Prueba manual: se ven 4 puntos grandes en posiciones distintas por partida.
+   En `drawDots`, tratar el tile `4` como un círculo grande (radio ~5 px con pulso suave usando `frame`) del mismo color que los dots. Prueba manual: se ven 4 puntos grandes, uno en cada esquina del mapa.
 
 4. **Comer el pellet (`src/js/game.js`)**  
    En `movePacman`, al pisar `4`: dejar la celda en `0`, sumar `POWER_PELLET_POINTS`, descontar `dotsRemaining`, poner `frightFrames = FRIGHT_FRAMES` y `frightenedChain = 0`. Aún sin efecto sobre los fantasmas. Prueba manual: comer un pellet suma 50, desaparece y el marcador de dots baja.
@@ -151,8 +150,8 @@ El estado asustado es global (`frightFrames`), no se guarda por fantasma. Un fan
 ## Criterios de aceptación
 
 - [ ] Al iniciar una partida se ven exactamente 4 power pellets grandes sobre celdas transitables.
-- [ ] Hay un pellet por cuadrante y no aparecen sobre muro, puerta, pen, túnel ni la celda de inicio de Pac-Man.
-- [ ] Reiniciar 3 veces produce al menos dos disposiciones distintas de pellets.
+- [ ] Hay un pellet en cada esquina del mapa (`1,1`, `26,1`, `1,29`, `26,29`) y no aparecen sobre muro, puerta, pen, túnel ni la celda de inicio de Pac-Man.
+- [ ] Reiniciar mantiene los 4 pellets en las mismas esquinas y no cambia `dotsRemaining`.
 - [ ] Comer un pellet suma 50 puntos, lo elimina del mapa y descuenta `dotsRemaining` en 1.
 - [ ] Comer un pellet activa el susto: los fantasmas activos invierten dirección, se ven azules y se mueven a mitad de velocidad.
 - [ ] Durante el susto, tocar un fantasma normal lo convierte en ojos y no resta vida.
@@ -169,7 +168,7 @@ El estado asustado es global (`frightFrames`), no se guarda por fantasma. Un fan
 
 ## Decisiones tomadas y descartadas
 
-- **Sí:** 4 pellets aleatorios, uno por cuadrante, sustituyendo dots existentes. Garantiza dispersión y mantiene el total de coleccionables; se descarta el azar puro (puede amontonarlos) y la posición fija clásica (el usuario pidió aleatoriedad).
+- **Sí:** 4 pellets en las esquinas fijas del mapa, sustituyendo dots existentes. Decisión del usuario; mantiene el total de coleccionables y una dispersión predecible. Se descarta la colocación aleatoria por cuadrante y el azar puro.
 - **Sí:** tile `4` en la copia `game.grid`. Conserva `MAZE` inmutable y una única fuente de verdad para el mapa; se descarta una lista separada de pellets que duplicaría estado.
 - **Sí:** susto de 7 s con inversión, mitad de velocidad y huida aleatoria, sin parpadeo. Decisión del usuario; se descarta el aviso visual para reducir alcance.
 - **Sí:** velocidad `0.05` asustado y `0.2` ojos. Mantienen la alineación de grilla cada 20 y 5 frames respectivamente; se descartan velocidades no divisoras de la celda.
@@ -185,7 +184,7 @@ El estado asustado es global (`frightFrames`), no se guarda por fantasma. Un fan
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Timer por frames dependiente de la tasa de refresco (en 120 Hz el susto duraría ~3,5 s) | Es la convención actual (`releaseRemaining`); se documenta y se mantiene `GHOST_RELEASE_FPS = 60`. Cambiar a tiempo real queda para otro spec.                     |
 | Invertir dirección a mitad de celda podría desalinear al fantasma                       | La inversión solo cambia el eje de avance y conserva la coordenada perpendicular; `aligned()` vuelve a coincidir en la celda anterior. Probar en pasillos y túnel. |
-| Colocación aleatoria sobre una celda no válida o repetida                               | El candidato exige `grid[y][x] === 2` y una celda por cuadrante; los cuatro tiles son distintos por construcción.                                                  |
+| Esquinas no transitables o sin dot si cambia el mapa                                     | Las cuatro esquinas actuales son dots (`2`); el helper solo cambia celdas `2` y conviene revisar las coordenadas si el mapa se modifica.                            |
 | Doble conteo de `dotsRemaining` o pellets que no descuentan                             | Contar `2` + `4` una sola vez tras colocar los pellets y usar la misma rama de comida para ambos.                                                                  |
 | Puntuación doble al comer un fantasma en frames consecutivos                            | El fantasma pasa a `eyes` en el mismo frame y los ojos se excluyen de las colisiones.                                                                              |
 | El susto termina mientras Pac-Man se solapa con un fantasma y pierde vida de inmediato  | Comportamiento clásico aceptado; no se añade periodo de gracia para no ampliar alcance.                                                                            |
